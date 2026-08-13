@@ -1,60 +1,35 @@
 import { NextResponse } from "next/server";
-import { createSupabaseServer } from "@/lib/supabase/server";
+import { createClient } from "@supabase/supabase-js";
+import { requireOwner } from "@/lib/auth";
+import { updateOrderStatus } from "@/lib/services/orderService";
 
-async function requireOwner() {
-  const supabase = await createSupabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { error: "Unauthorized", status: 401 };
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, role")
-    .eq("id", user.id)
-    .single();
-
-  if (profile?.role !== "OWNER")
-    return { error: "Forbidden", status: 403 };
-
-  return { supabase, user, profile };
-}
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
 
 export async function POST(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id: orderId } = await context.params;
-  console.log("[OWNER FAILED]", orderId);
 
-  const result = await requireOwner();
-  if ("error" in result) {
-    return NextResponse.json(
-      { message: result.error },
-      { status: result.status }
-    );
+  const guard = await requireOwner();
+  if ("error" in guard) {
+    return NextResponse.json({ message: guard.error }, { status: guard.status });
   }
 
-  const { supabase, profile } = result;
-
-  const { error } = await supabase
-    .from("orders")
-    .update({
-      status: "FAILED",
-      decided_at: new Date(),
-      decided_by: profile.id,
-    })
-    .eq("id", orderId)
-    .eq("status", "PENDING");
-
-  if (error) {
-    console.error("[FAILED ERROR]", error);
-    return NextResponse.json(
-      { message: error.message },
-      { status: 400 }
+  try {
+    const result = await updateOrderStatus(
+      guard.supabase,
+      supabaseAdmin,
+      orderId,
+      "FAILED",
+      guard.profile.id
     );
-  }
 
-  return NextResponse.json({ success: true });
+    return NextResponse.json(result);
+  } catch (error: any) {
+    return NextResponse.json({ message: error.message }, { status: 400 });
+  }
 }

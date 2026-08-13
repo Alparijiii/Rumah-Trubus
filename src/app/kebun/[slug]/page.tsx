@@ -52,7 +52,7 @@ export default function PlantDetailPage() {
 
   const checkWishlistStatus = async (plantId: number) => {
     try {
-      const res = await fetch("/api/whislist");
+      const res = await fetch("/api/wishlist");
       if (res.ok) {
         const list = await res.json();
         setIsInWishlist(list.some((item: any) => item.plants.id === plantId));
@@ -67,7 +67,7 @@ export default function PlantDetailPage() {
     setWishlistLoading(true);
     try {
       const method = isInWishlist ? "DELETE" : "POST";
-      const url = isInWishlist ? `/api/whislist?plant_id=${plant.id}` : "/api/whislist";
+      const url = isInWishlist ? `/api/wishlist?plant_id=${plant.id}` : "/api/wishlist";
       
       const res = await fetch(url, {
         method,

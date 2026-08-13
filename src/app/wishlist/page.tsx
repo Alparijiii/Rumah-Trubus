@@ -26,7 +26,7 @@ export default function WishlistPage() {
 
   async function loadWishlist() {
     try {
-      const res = await fetch("/api/whislist");
+      const res = await fetch("/api/wishlist");
       if (res.ok) {
         const data = await res.json();
         setWishlistItems(data ?? []);
@@ -42,7 +42,7 @@ export default function WishlistPage() {
     // Optimistic Update
     setWishlistItems((prev) => prev.filter((item) => item.plants.id !== plantId));
     try {
-      const res = await fetch(`/api/whislist?plant_id=${plantId}`, { method: "DELETE" });
+      const res = await fetch(`/api/wishlist?plant_id=${plantId}`, { method: "DELETE" });
       if (!res.ok) loadWishlist(); // Revert if failed
     } catch (err) {
       loadWishlist();
