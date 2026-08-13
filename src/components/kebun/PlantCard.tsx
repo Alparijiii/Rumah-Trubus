@@ -33,7 +33,7 @@ export default function PlantCard({
 
   const checkWishlistStatus = async () => {
     try {
-      const res = await fetch("/api/whislist");
+      const res = await fetch("/api/wishlist");
       if (res.ok) {
         const list = await res.json();
         setIsInWishlist(list.some((item: any) => item.plants.id === plant.id));
@@ -58,8 +58,8 @@ export default function PlantCard({
     try {
       const method = isInWishlist ? "DELETE" : "POST";
       const url = isInWishlist
-        ? `/api/whislist?plant_id=${plant.id}`
-        : "/api/whislist";
+        ? `/api/wishlist?plant_id=${plant.id}`
+        : "/api/wishlist";
 
       const res = await fetch(url, {
         method,
