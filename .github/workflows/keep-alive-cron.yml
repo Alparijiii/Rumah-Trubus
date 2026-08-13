@@ -1,0 +1,41 @@
+name: Supabase Keep-Alive Cron Pinger
+
+on:
+  schedule:
+    # Runs every day at 00:00 UTC
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-supabase:
+    name: Ping Next.js Keep-Alive Endpoint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ping Keep-Alive API
+        run: |
+          APP_URL="${{ secrets.APP_URL }}"
+          CRON_SECRET="${{ secrets.CRON_SECRET }}"
+          
+          if [ -z "$APP_URL" ]; then
+            echo "ERROR: APP_URL secret is not configured in GitHub Repository Secrets."
+            exit 1
+          fi
+          
+          echo "Sending Keep-Alive Ping request to: https://${APP_URL}/api/cron/keep-alive"
+          
+          HTTP_RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "https://${APP_URL}/api/cron/keep-alive")
+          
+          echo "Response Output:"
+          echo "$HTTP_RESPONSE"
+          
+          STATUS_CODE=$(echo "$HTTP_RESPONSE" | grep "HTTP_STATUS" | awk -F: '{print $2}')
+          
+          if [ "$STATUS_CODE" -eq 200 ]; then
+            echo "✅ Keep-Alive Ping successful (HTTP 200)."
+          else
+            echo "❌ Keep-Alive Ping failed with HTTP Status: ${STATUS_CODE}"
+            exit 1
+          fi
